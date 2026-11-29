@@ -30,8 +30,6 @@ const mono = Overpass_Mono({
   display: "swap",
 });
 import { content } from "@/lib/content";
-import Header from "@/components/Header";
-import Footer from "@/components/Footer";
 import JsonLd from "@/components/JsonLd";
 import { siteGraph } from "@/lib/schema-org";
 import { SITE_ORIGIN, IS_CANONICAL_HOST } from "@/lib/site";
@@ -99,19 +97,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <style dangerouslySetInnerHTML={{ __html: paletteVars }} />
         <JsonLd data={siteGraph()} />
       </head>
-      <body className="flex min-h-screen flex-col antialiased">
-        <a
-          href="#main"
-          className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-[var(--ink)] focus:px-4 focus:py-2 focus:text-[var(--surface)]"
-        >
-          Skip to content
-        </a>
-        <Header />
-        <main id="main" className="flex-1">
-          {children}
-        </main>
-        <Footer />
-      </body>
+      {/* The site chrome (skip link, header, footer, promo banner) lives in
+          app/(site)/layout.tsx, so /portal can render without the site's header
+          and its quote CTA. Every visitor-facing route is inside (site). */}
+      <body className="flex min-h-screen flex-col antialiased">{children}</body>
     </html>
   );
 }

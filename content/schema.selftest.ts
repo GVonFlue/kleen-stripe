@@ -93,7 +93,9 @@ check("consented review does not block launch", () => {
   return !auditContent(c, "launch").some(e => e.startsWith("reviews[0]"));
 });
 check("pending fact with null value caught", () => {
-  const c = structuredClone(base); (c.business as any).founded_year = null;
+  // founded_year was confirmed by Devin and left pending_confirmation, so it no longer
+  // exercises this rule. founder_name is still pending.
+  const c = structuredClone(base); (c.business as any).founder_name = null;
   return auditContent(c, "draft").some(e => e.includes("provenance lists") && e.includes("the value is null"));
 });
 check("resolving everything lets launch through", () => {

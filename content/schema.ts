@@ -311,12 +311,76 @@ export const uiSchema = z.object({
      *  game was the only block on the site with no conversion path attached: a
      *  visitor finished it, learned the job is hard, and was handed nothing. */
     after: z.object({ heading: copy(80), body: copy(240), cta: ctaSchema }),
+    lot_counter: copy(40),
+    score_suffix: copy(30),
+    score_breakdown: copy(60),
+    /** One per layout drawn in StripeGame.tsx, in the same order. The geometry
+     *  stays in code; the names a visitor reads live here. */
+    layout_names: z.array(copy(60)).min(1),
   }).optional(),
   before_after: z.object({
     before: copy(16),
     after: copy(16),
   }),
+  /** Portal phase 1: the last strings that were still typed into components.
+   *  scripts/copy-scan.mjs now fails the build on any new one. A line with a
+   *  {{token}} is filled at render with fill() from lib/render.ts. */
+  skip_link: copy(40),
+  call_with_number: copy(40),
+  text_photo_label: copy(30),
+  /** Read by assistive tech only. Still copy: a screen reader user hears every one. */
+  a11y: z.object({
+    primary_nav: copy(40),
+    footer_nav: copy(40),
+    breadcrumb: copy(40),
+    closing_region: copy(40),
+    before_after_slider: copy(60),
+    stall_grid: copy(300),
+    open_photo: copy(80),
+    close: copy(20),
+    previous_photo: copy(40),
+    next_photo: copy(40),
+    honeypot_label: copy(40),
+  }),
+  /** Draft-review annotations. Never on a launch build, but they named the client
+   *  in a component, which is a hardcoded client value the next site inherits. */
+  draft: z.object({
+    pending_prefix: copy(80),
+    photo_placeholder: copy(80),
+    photo_needed: copy(40),
+    photo_draft_note: copy(80),
+  }),
 });
+
+/**
+ * Portal phase 1. A time-boxed offer the client runs themselves from the portal.
+ * The first active promo inside its dates shows as one banner on every page;
+ * the rest wait. Empty by default: no promo is ever invented for a client.
+ */
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use a date like 2026-12-31.");
+export const promoSchema = z
+  .object({
+    id: z.string().regex(/^[a-z0-9-]{1,40}$/, "Lowercase letters, numbers and dashes only."),
+    active: z.boolean(),
+    headline: copy(90).pipe(z.string().min(1, "A promo needs a headline.")),
+    body: copy(240).nullable().default(null),
+    cta: ctaSchema
+      .extend({
+        href: z
+          .string()
+          .regex(/^(\/|tel:|sms:|mailto:|https:\/\/)/, "A link starts with /, tel:, sms:, mailto: or https://."),
+      })
+      .nullable()
+      .default(null),
+    starts: isoDate.nullable().default(null),
+    ends: isoDate.nullable().default(null),
+  })
+  .refine((p) => !p.starts || !p.ends || p.starts <= p.ends, {
+    message: "The end date is before the start date.",
+    path: ["ends"],
+  });
+
+export { promoLive } from "@/lib/promo";
 
 export const areaSchema = z.object({
   city: z.string(),
@@ -517,6 +581,7 @@ export const contentSchema = z.object({
   gallery_source_note: z.string().optional(),
   photo_assignments: photoAssignmentsSchema,
   lead_magnet: leadMagnetSchema,
+  promos: z.array(promoSchema).max(10).default([]),
   source_tags: z.array(z.string()),
 });
 
@@ -609,6 +674,28 @@ export function auditContent(content: Content, mode: BuildMode): string[] {
   used.forEach((t) => {
     if (!declared.has(t)) errors.push(`source_tag "${t}" is used but not declared in source_tags.`);
   });
+
+  // Portal phase 1. The portal lets a client pick and hide photos, so a slot that
+  // names a photo which does not exist, or is hidden, has to fail here rather than
+  // render an empty frame on the live site.
+  const galleryIds = new Map(content.gallery.map((g) => [g.id, g.consent]));
+  const checkPhoto = (where: string, id: string | null | undefined) => {
+    if (id == null) return;
+    if (!galleryIds.has(id)) errors.push(`${where}: photo "${id}" is not in gallery[].`);
+    else if (!galleryIds.get(id)) errors.push(`${where}: photo "${id}" is hidden, so this slot would render empty.`);
+  };
+  const pa = content.photo_assignments;
+  checkPhoto("photo_assignments.hero", pa.hero);
+  checkPhoto("photo_assignments.trust", pa.trust);
+  checkPhoto("photo_assignments.about", pa.about);
+  Object.entries(pa.pages).forEach(([route, id]) => checkPhoto(`photo_assignments.pages["${route}"]`, id));
+  const strip = (content.pages["/"]?.blocks ?? []).find((b: any) => b.id === "work_strip") as any;
+  (strip?.tiles ?? []).forEach((t: any, i: number) => checkPhoto(`pages["/"].blocks[work_strip].tiles[${i}]`, t.id));
+  if (new Set(content.gallery.map((g) => g.id)).size !== content.gallery.length) {
+    errors.push("gallery[] has two photos with the same id.");
+  }
+  const promoIds = content.promos.map((p) => p.id);
+  if (new Set(promoIds).size !== promoIds.length) errors.push("promos[] has two promos with the same id.");
 
   // Doctrine section 10. Unique title and meta description per route.
   const titles = new Map<string, string>();

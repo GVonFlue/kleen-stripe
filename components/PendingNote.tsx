@@ -18,7 +18,7 @@ export default function PendingNote({ paths }: PendingNoteProps) {
 
   return (
     <p className="mb-3 inline-block rounded border border-[var(--line)] bg-[var(--subtle)] px-2 py-1 text-xs text-[var(--ink)]/60">
-      Draft only, pending Devin&apos;s confirmation: {pending.join(", ")}
+      {`${content.ui.draft.pending_prefix} ${pending.join(", ")}`}
     </p>
   );
 }

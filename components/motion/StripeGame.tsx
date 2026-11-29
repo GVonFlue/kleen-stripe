@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Cta from "@/components/Cta";
+import { content } from "@/lib/content";
+import { interpolate } from "@/lib/render";
 
 /**
  * "Finish the lot."
@@ -30,12 +32,13 @@ import Cta from "@/components/Cta";
  */
 
 type Seg = { x1: number; y1: number; x2: number; y2: number };
-type Layout = { name: string; lines: Seg[]; hatch?: Seg[]; target: Seg };
+// Layout names a visitor reads live in content (ui.stripe_game.layout_names),
+// indexed in the same order as this list. Only the geometry is code.
+type Layout = { lines: Seg[]; hatch?: Seg[]; target: Seg };
 
 const LAYOUTS: Layout[] = [
   {
     // Straight 90 degree stalls off an aisle line. The bread and butter.
-    name: "Ninety degree, single row",
     lines: [
       { x1: 0.04, y1: 0.16, x2: 0.96, y2: 0.16 },
       ...[0.12, 0.27, 0.42, 0.57, 0.72].map((x) => ({ x1: x, y1: 0.16, x2: x, y2: 0.86 })),
@@ -44,7 +47,6 @@ const LAYOUTS: Layout[] = [
   },
   {
     // Angled stalls, the layout you use when the aisle is too tight for ninety.
-    name: "Sixty degree angle",
     lines: [
       { x1: 0.02, y1: 0.18, x2: 0.98, y2: 0.18 },
       ...[0.06, 0.20, 0.34, 0.48, 0.62].map((x) => ({ x1: x, y1: 0.18, x2: x + 0.15, y2: 0.88 })),
@@ -53,7 +55,6 @@ const LAYOUTS: Layout[] = [
   },
   {
     // Two rows either side of a drive aisle.
-    name: "Double row, drive aisle",
     lines: [
       ...[0.15, 0.30, 0.45, 0.60, 0.75].map((x) => ({ x1: x, y1: 0.06, x2: x, y2: 0.40 })),
       ...[0.15, 0.30, 0.45, 0.60, 0.75, 0.90].map((x) => ({ x1: x, y1: 0.62, x2: x, y2: 0.96 })),
@@ -64,7 +65,6 @@ const LAYOUTS: Layout[] = [
   },
   {
     // Angled the other way, which is where people's hands betray them.
-    name: "Reverse angle",
     lines: [
       { x1: 0.02, y1: 0.88, x2: 0.98, y2: 0.88 },
       ...[0.04, 0.18, 0.32, 0.46, 0.60].map((x) => ({ x1: x, y1: 0.88, x2: x + 0.15, y2: 0.16 })),
@@ -73,7 +73,6 @@ const LAYOUTS: Layout[] = [
   },
   {
     // End cap with an accessible stall and its hatched access aisle.
-    name: "Accessible end cap",
     lines: [
       { x1: 0.04, y1: 0.16, x2: 0.96, y2: 0.16 },
       ...[0.12, 0.28, 0.44].map((x) => ({ x1: x, y1: 0.16, x2: x, y2: 0.86 })),
@@ -219,8 +218,8 @@ export default function StripeGame({
           outside the frame, which removes the whole class of overlap rather than
           patching its contrast, and the canvas is left as nothing but paint. */}
       <div className="mt-8 flex items-baseline justify-between gap-4">
-        <p className="ks-label text-[var(--ink)]/45">{LAYOUTS[lot].name}</p>
-        <p className="ks-label text-[var(--ink)]/35">{`Lot ${lot + 1} of ${LAYOUTS.length}`}</p>
+        <p className="ks-label text-[var(--ink)]/45">{content.ui.stripe_game?.layout_names[lot] ?? ""}</p>
+        <p className="ks-label text-[var(--ink)]/35">{interpolate(content.ui.stripe_game?.lot_counter ?? "", { n: String(lot + 1), total: String(LAYOUTS.length) })}</p>
       </div>
 
       <canvas
@@ -241,10 +240,10 @@ export default function StripeGame({
           <>
             <p className="ks-figure text-[length:var(--text-h1)] font-black leading-none text-[var(--accent)]">
               {result.total}
-              <span className="ks-label ml-2 align-middle text-[var(--ink)]/55">out of 100</span>
+              <span className="ks-label ml-2 align-middle text-[var(--ink)]/55">{content.ui.stripe_game?.score_suffix}</span>
             </p>
             <p className="ks-label text-[var(--ink)]/55">
-              {`Straight ${result.straightness} · Placed ${result.placement}`}
+              {interpolate(content.ui.stripe_game?.score_breakdown ?? "", { straight: String(result.straightness), placed: String(result.placement) })}
             </p>
             <p className="max-w-[38ch] text-[var(--ink)]/80">{verdict(result.total)}</p>
           </>
