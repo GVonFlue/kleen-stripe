@@ -157,7 +157,10 @@ export default function PortalEditor({ siteName, data, sections, photoTypes }: {
     return () => window.removeEventListener("beforeunload", warn);
   }, [pending]);
 
-  const issueFor = (id: string) => issues.find((i) => i.fieldId === id)?.message;
+  const issueFor = (id: string) => {
+    const mine = issues.filter((i) => i.fieldId === id).map((i) => i.message);
+    return mine.length ? [...new Set(mine)].join(" ") : undefined;
+  };
   const loose = issues.filter((i) => !i.fieldId || !fieldsById.has(i.fieldId));
   const setVal = (id: string, v: any) => setValues((s) => ({ ...s, [id]: v }));
 
@@ -564,7 +567,10 @@ export default function PortalEditor({ siteName, data, sections, photoTypes }: {
               {promos.length === 0 && <p className="text-[var(--ink)]/60">{S.noPromos}</p>}
               {promos.map((p, i) => {
                 const up = (patch: Partial<Promo>) => setPromos((all) => all.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+                // Same rule as the site's banner: the first live promo shows, the rest wait.
+                const firstLive = promos.find((x) => promoLive(x, today))?.id;
                 const live = promoLive(p, today);
+                const status = !live ? S.promoNotLive : firstLive === p.id ? S.promoLiveNow : S.promoWaiting;
                 return (
                   <section key={p.id} className="grid gap-3 bg-white p-4">
                     <div className="flex flex-wrap items-center justify-between gap-3">
@@ -572,7 +578,7 @@ export default function PortalEditor({ siteName, data, sections, photoTypes }: {
                         <input type="checkbox" disabled={ro} checked={p.active} onChange={(e) => up({ active: e.target.checked })} className="h-5 w-5" />
                         {S.promoOn}
                       </label>
-                      <span className={`text-xs font-bold uppercase ${live ? "text-green-700" : "text-[var(--ink)]/50"}`}>{live ? S.promoLiveNow : S.promoNotLive}</span>
+                      <span className={`text-xs font-bold uppercase ${status === S.promoLiveNow ? "text-green-700" : "text-[var(--ink)]/50"}`}>{status}</span>
                     </div>
                     <label className="grid gap-1 text-sm font-semibold">
                       {S.promoHeadline}

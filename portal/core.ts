@@ -22,6 +22,8 @@ export type PortalConfig = {
   upload_dir: string;
   upload_url_prefix: string;
   skip_keys: string[];
+  /** Plain-language names for content keys. An empty string drops the key from labels. */
+  labels?: Record<string, string>;
   sections: { id: string; label: string; path: Path; each?: boolean; skip?: string[]; item_label?: string }[];
   gallery: {
     path: Path;
@@ -145,7 +147,7 @@ export function buildFields(content: unknown, cfg: PortalConfig): Field[] {
         path,
         section,
         group,
-        label: trail.join(" › ") || humanize(key),
+        label: trail.join(" › ") || cfg.labels?.[key] || humanize(key),
         kind: long ? "longtext" : "text",
         value: node,
         ...(toks.length ? { tokens: toks } : {}),
@@ -159,7 +161,8 @@ export function buildFields(content: unknown, cfg: PortalConfig): Field[] {
     if (isObj(node)) {
       for (const [k, v] of Object.entries(node)) {
         if (skip.has(k) || k.startsWith("_")) continue;
-        walk(v, [...path, k], section, group, [...trail, humanize(k)]);
+        const name = cfg.labels?.[k] ?? humanize(k);
+        walk(v, [...path, k], section, group, name ? [...trail, name] : trail);
       }
     }
     // numbers, booleans and nulls are structure or unknown facts: not editable here.
@@ -257,7 +260,7 @@ export class OpError extends Error {
 
 /** A short, unique, URL-safe photo id from a description. */
 export function newPhotoId(alt: string, taken: Set<string>, rand: () => string): string {
-  const base = alt.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "photo";
+  const base = alt.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40).replace(/^-+|-+$/g, "") || "photo";
   let id = `${base}-${rand()}`;
   while (taken.has(id)) id = `${base}-${rand()}`;
   return id;

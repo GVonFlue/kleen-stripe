@@ -76,6 +76,7 @@ export const S = {
   promoPreview: "Preview",
   promoLiveNow: "Showing now",
   promoNotLive: "Not showing",
+  promoWaiting: "Waiting: only the first live promo shows",
   noPromos: "No promos yet.",
   deletePromo: "Delete promo",
 } as const;

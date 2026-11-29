@@ -80,6 +80,8 @@ export async function handleSave(body: any, deps: SaveDeps): Promise<SaveResult>
     const out = await deps.commitFiles(t, files, `Portal: ${applied.summary} (client edit)\n\nSaved from the client self-edit portal. Checked against content/schema.ts before writing.`);
     return { status: 200, body: { ok: true, sha: await gitBlobSha(text), commitUrl: out.commitUrl, changed: applied.changed, branch: t.branch } };
   } catch (e) {
+    // The message carries GitHub's status and reason, never the token.
+    console.error("[portal] commit failed:", e instanceof Error ? e.message : e);
     if (e instanceof GitHubError && (e.status === 409 || e.status === 422)) {
       return { status: 409, body: { ok: false, error: "Someone else saved at the same moment. Reload and make your change again." } };
     }

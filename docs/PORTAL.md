@@ -85,3 +85,18 @@ How a client's edit reaches the live site:
 | `PORTAL_BRANCH` | no | Branch saves go to. Defaults to `VERCEL_GIT_COMMIT_REF`. |
 | `PORTAL_PRODUCTION_BRANCH` | no | Defaults to `main`. Saves to it are refused. |
 | `PORTAL_ALLOW_PRODUCTION` | no | `1` allows saving to the production branch. Unset in Phase 1. |
+| `PORTAL_GITHUB_API` | no | Dev only (`next dev`): a `http://localhost:<port>` stand-in for GitHub, for end-to-end tests. Ignored in every production build. |
+
+## Files
+
+| Path | What |
+|---|---|
+| `content/portal.json` | What this site's portal may edit, and the labels. The only client-specific part. |
+| `portal/core.ts` | Builds the editable list and applies a save. Refuses anything not on the list. |
+| `portal/validate.ts` | Runs the site schema and audit; plain-language errors pinned to fields. |
+| `portal/save.ts` | The save and load paths, with I/O passed in (tested against a fake GitHub). |
+| `portal/github.ts`, `target.ts`, `auth.ts`, `uploads.ts`, `http.ts` | GitHub writes, branch rule, login, photo checks, request checks. |
+| `portal/site.ts` | Binds the module to this site's content file and schema. |
+| `portal/ui/` | The forms. |
+| `app/portal`, `app/api/portal/*` | The page and the login, logout and save routes. |
+| `tests/portal.test.ts` | What a save writes, what it refuses, login, branch rule, uploads, the GitHub wire format. |

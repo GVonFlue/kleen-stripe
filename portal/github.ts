@@ -17,8 +17,19 @@ export class GitHubError extends Error {
   }
 }
 
+/**
+ * api.github.com, except under `next dev` where PORTAL_GITHUB_API may point at a
+ * local stand-in for end-to-end tests. Ignored in any production build, so a
+ * misconfigured env can never send the token anywhere else.
+ */
+function apiBase(): string {
+  const override = process.env.PORTAL_GITHUB_API;
+  if (override && process.env.NODE_ENV === "development" && /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(override)) return override;
+  return "https://api.github.com";
+}
+
 async function gh(f: Fetch, ref: RepoRef, path: string, init: RequestInit = {}): Promise<any> {
-  const res = await f(`https://api.github.com/repos/${ref.repo}${path}`, {
+  const res = await f(`${apiBase()}/repos/${ref.repo}${path}`, {
     ...init,
     headers: {
       accept: "application/vnd.github+json",

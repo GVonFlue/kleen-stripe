@@ -12,6 +12,20 @@
     "response_expectation", "headline_year", "arithmetic_block", "chip_note", "pending_tile",
     "proof_needed", "faqs_pending", "never_say", "tiles"
   ],
+  "labels": {
+    "blocks": "",
+    "h1": "Main heading",
+    "title": "Page title (browser tab and Google)",
+    "meta_description": "Google description",
+    "sub": "Line under the heading",
+    "lede": "Opening paragraph",
+    "cta": "Button",
+    "cta_primary": "Main button",
+    "cta_secondary": "Second button",
+    "faqs": "Questions",
+    "q": "Question",
+    "a": "Answer"
+  },
   "sections": [
     { "id": "home", "label": "Home page", "path": ["pages", "/"] },
     { "id": "pages", "label": "Other pages", "path": ["pages"], "each": true, "skip": ["/"], "item_label": "h1" },
