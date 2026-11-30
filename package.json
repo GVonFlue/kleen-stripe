@@ -10,6 +10,8 @@
     "build:launch": "LAUNCH=1 next build",
     "start": "next start",
     "lint": "next lint",
+    "test": "node scripts/copy-scan.mjs && tsx --test tests/*.test.ts && tsx content/schema.selftest.ts",
+    "copy:scan": "node scripts/copy-scan.mjs",
     "content:verify": "tsx content/schema.verify.ts",
     "content:selftest": "tsx content/schema.selftest.ts",
     "leadmagnet:build": "python3 scripts/build-lead-magnet.py",

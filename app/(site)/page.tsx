@@ -43,6 +43,7 @@ const hero = block("hero");
 const doors = block("doors");
 const journey = block("journey");
 const trust = block("trust");
+const workStrip = block("work_strip");
 const closing = block("closing");
 
 const tel = telHref(content.business.phone_primary);
@@ -55,14 +56,10 @@ export default function HomePage() {
   const years = trustOk ? yearsInBusiness(content) : null;
   const trustPhoto = content.photo_assignments.trust;
 
-  const tiles: { id: string; tag: string }[] = [
-    { id: "double-yellow-apartments-day", tag: "Apartments" },
-    { id: "ada-stalls-wide-lot", tag: "ADA" },
-    { id: "custom-lane-stencils-night", tag: "Stencils" },
-    { id: "warehouse-floor-stencil-1", tag: "Warehouse" },
-    { id: "crew-operating-striper-pov", tag: "On the job" },
-    { id: "parking-deck-sunset-striper", tag: "End of a shift" },
-  ];
+  // From the work_strip block, so the client can change which photos show here
+  // from the portal. This list used to be typed into the page and had drifted
+  // from the content file (six tiles here, five there).
+  const tiles: { id: string; tag: string }[] = workStrip.tiles;
 
   return (
     <>
@@ -132,7 +129,7 @@ export default function HomePage() {
         <div aria-hidden="true" className="h-[6px] w-full bg-[var(--accent)]" />
       <div className="relative mx-auto max-w-7xl px-4 py-[clamp(56px,8vw,104px)]">
         <div>
-          <p className="ks-label text-[var(--ink)]/55">Start here</p>
+          <p className="ks-label text-[var(--ink)]/55">{doors.eyebrow}</p>
           <h2 className="mt-3 text-[length:var(--text-display)] font-black leading-[0.98] text-[var(--ink)]">
             {doors.heading}
           </h2>
@@ -144,7 +141,7 @@ export default function HomePage() {
                 href={lane.href}
                 className="group flex h-full flex-col bg-[var(--surface)] p-6 pb-7 transition-colors hover:bg-[var(--subtle)]"
               >
-                <span className="ks-label text-[var(--ink)]/55">{`Bay 0${i + 1}`}</span>
+                <span className="ks-label text-[var(--ink)]/55">{`${doors.lane_number_prefix} 0${i + 1}`}</span>
                 <h3 className="mt-2.5 text-[length:var(--text-h3)] font-black leading-tight text-[var(--ink)]">
                   {lane.label}
                 </h3>
@@ -153,7 +150,7 @@ export default function HomePage() {
                   aria-hidden="true"
                   className="ks-label mt-4 text-[var(--accent)] transition-transform group-hover:translate-x-1"
                 >
-                  {"Open ›"}
+                  {doors.open_label}
                 </span>
               </Link>
             ))}
@@ -167,7 +164,7 @@ export default function HomePage() {
         <div aria-hidden="true" className="h-[6px] w-full bg-[var(--accent)]" />
         <div className="mx-auto max-w-7xl px-4 py-[clamp(56px,8vw,104px)]">
             <div>
-            <p className="ks-label text-[var(--ink)]/55">The job, start to finish</p>
+            <p className="ks-label text-[var(--ink)]/55">{journey.eyebrow}</p>
             <h2 className="mt-3 text-[length:var(--text-display)] font-black leading-[0.98] text-[var(--ink)]">
               {journey.heading}
             </h2>
@@ -176,7 +173,7 @@ export default function HomePage() {
               {journey.steps.map((s: any, i: number) => (
                 <div key={s.step}>
                   <div className="h-[6px] bg-[var(--ink)]" />
-                  <span className="ks-label mt-5 block text-[var(--ink)]/55">{`Step 0${i + 1}`}</span>
+                  <span className="ks-label mt-5 block text-[var(--ink)]/55">{`${journey.step_number_prefix} 0${i + 1}`}</span>
                   <h3 className="mt-2 text-[length:var(--text-h3)] font-black text-[var(--ink)]">{s.step}</h3>
                   <p className="mt-2.5 text-sm text-[var(--ink)]/70">{s.body}</p>
                 </div>
@@ -191,12 +188,12 @@ export default function HomePage() {
         <div aria-hidden="true" className="h-[6px] w-full bg-[var(--accent)]" />
       <div className="relative mx-auto max-w-7xl px-4 py-[clamp(56px,8vw,104px)]">
         <div>
-          <p className="ks-label text-[var(--ink)]/55">Real lots, real crew</p>
+          <p className="ks-label text-[var(--ink)]/55">{workStrip.eyebrow}</p>
           <h2 className="mt-3 text-[length:var(--text-display)] font-black leading-[0.98] text-[var(--ink)]">
-            Nothing on this page came from a stock library.
+            {workStrip.heading}
           </h2>
           <p className="mt-4 max-w-[58ch] text-[length:var(--text-lede)] text-[var(--ink)]/70">
-            Which is worth saying, because most of the sites you are comparing did buy theirs.
+            {workStrip.lede}
           </p>
 
           <WorkTiles tiles={tiles} />
@@ -228,7 +225,7 @@ export default function HomePage() {
       <div className="relative mx-auto max-w-7xl px-4 py-[clamp(56px,8vw,104px)]">
         <div className="grid items-center gap-[clamp(28px,5vw,68px)] lg:grid-cols-2">
           <div>
-            <p className="ks-label text-[var(--ink)]/55">Since {content.business.founded_year ?? ""}</p>
+            <p className="ks-label text-[var(--ink)]/55">{`${trust.eyebrow_prefix} ${content.business.founded_year ?? ""}`}</p>
             <h2 className="mt-3 text-[length:var(--text-display)] font-black leading-[0.98] text-[var(--ink)]">
               {trust.heading}.
             </h2>

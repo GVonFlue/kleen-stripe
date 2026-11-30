@@ -1,5 +1,5 @@
 import { content, closingCopy } from "@/lib/content";
-import { telHref } from "@/lib/render";
+import { telHref, interpolate } from "@/lib/render";
 import Cta from "@/components/Cta";
 
 /**
@@ -29,7 +29,7 @@ export default function QuoteAside() {
         <div className="mt-5 flex flex-col gap-2.5">
           <Cta label={closingCopy.cta_primary.label} href={closingCopy.cta_primary.href} variant="primary" className="w-full" />
           <Cta
-            label={`Call ${content.business.phone_display}`}
+            label={interpolate(content.ui.call_with_number, { phone: content.business.phone_display })}
             href={telHref(content.business.phone_primary)}
             variant="secondary"
             className="w-full"

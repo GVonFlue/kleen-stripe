@@ -2,6 +2,7 @@ import { content } from "@/lib/content";
 import Cta from "@/components/Cta";
 import ClosingBar from "@/components/ClosingBar";
 import PaintedLine from "@/components/PaintedLine";
+import SiteLayout from "@/app/(site)/layout";
 
 const page = content.pages["/404.html"];
 
@@ -16,8 +17,10 @@ const page = content.pages["/404.html"];
  * which is the correct signal on its own.
  */
 export default function NotFound() {
+  // A root not-found is outside the (site) group, so it wraps itself in the same
+  // chrome rather than losing the header, footer and phone number.
   return (
-    <>
+    <SiteLayout>
       <article className="mx-auto max-w-xl px-4 py-16 text-center">
         <h1 className="text-[length:var(--text-h1)] font-extrabold text-[var(--ink)]">{page.h1}</h1>
         <PaintedLine className="mx-auto mt-3 w-16" />
@@ -30,6 +33,6 @@ export default function NotFound() {
         </div>
       </article>
       <ClosingBar />
-    </>
+    </SiteLayout>
   );
 }

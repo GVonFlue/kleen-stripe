@@ -1,5 +1,6 @@
 import Link from "next/link";
 import PhotoBackdrop from "@/components/PhotoBackdrop";
+import { content } from "@/lib/content";
 
 type Crumb = { label: string; href?: string };
 
@@ -23,7 +24,7 @@ type Crumb = { label: string; href?: string };
 export default function PageHeader({ crumbs, h1, lede, path }: { crumbs: Crumb[]; h1: string; lede: string; path?: string }) {
   const header = (
     <div className="mx-auto max-w-6xl px-4 pb-12 pt-10 sm:pb-16 sm:pt-14">
-      <nav aria-label="Breadcrumb" className="ks-label text-[var(--ink)]/70">
+      <nav aria-label={content.ui.a11y.breadcrumb} className="ks-label text-[var(--ink)]/70">
         {crumbs.map((c, i) => (
           <span key={i}>
             {c.href ? (

@@ -1,0 +1,230 @@
+{
+  "_note": "What the client self-edit portal (docs/PORTAL.md) may change in this site's content file, and how each part is labelled. Everything not listed here is not editable from the portal. The portal code in portal/ has no client-specific values; they all live here.",
+  "files": [
+    {
+      "key": null,
+      "path": "content/kleen-stripe.json"
+    }
+  ],
+  "skip_keys": [
+    "note",
+    "needs",
+    "resolution",
+    "source",
+    "content_gate",
+    "compliance_note",
+    "why_own_page",
+    "scope_flag",
+    "fallback_note",
+    "price_position_note",
+    "rule",
+    "doctrine",
+    "reference_axis",
+    "signature_element",
+    "href",
+    "src",
+    "slug",
+    "schema_type",
+    "kind",
+    "id",
+    "type",
+    "image_slot",
+    "pair_id",
+    "lot_type",
+    "text",
+    "value",
+    "principle",
+    "requires",
+    "travel_note",
+    "source_tag",
+    "form_source_tag",
+    "photo",
+    "gallery_id",
+    "blur",
+    "object_position",
+    "filters",
+    "pricing_note",
+    "response_expectation",
+    "headline_year",
+    "arithmetic_block",
+    "chip_note",
+    "pending_tile",
+    "proof_needed",
+    "faqs_pending",
+    "never_say",
+    "tiles"
+  ],
+  "labels": {
+    "blocks": "",
+    "h1": "Main heading",
+    "title": "Page title (browser tab and Google)",
+    "meta_description": "Google description",
+    "sub": "Line under the heading",
+    "lede": "Opening paragraph",
+    "cta": "Button",
+    "cta_primary": "Main button",
+    "cta_secondary": "Second button",
+    "faqs": "Questions",
+    "q": "Question",
+    "a": "Answer"
+  },
+  "sections": [
+    {
+      "id": "home",
+      "label": "Home page",
+      "path": [
+        "pages",
+        "/"
+      ]
+    },
+    {
+      "id": "pages",
+      "label": "Other pages",
+      "path": [
+        "pages"
+      ],
+      "each": true,
+      "skip": [
+        "/"
+      ],
+      "item_label": "h1"
+    },
+    {
+      "id": "services",
+      "label": "Services",
+      "path": [
+        "services"
+      ],
+      "each": true,
+      "item_label": "name"
+    },
+    {
+      "id": "buyers",
+      "label": "Who it's for",
+      "path": [
+        "buyers"
+      ],
+      "each": true,
+      "item_label": "label"
+    },
+    {
+      "id": "areas",
+      "label": "Service area pages",
+      "path": [
+        "area_page_template"
+      ]
+    },
+    {
+      "id": "download",
+      "label": "Free download",
+      "path": [
+        "lead_magnet"
+      ]
+    },
+    {
+      "id": "menu",
+      "label": "Menu",
+      "path": [
+        "nav"
+      ]
+    },
+    {
+      "id": "labels",
+      "label": "Buttons, forms and labels",
+      "path": [
+        "ui"
+      ]
+    }
+  ],
+  "gallery": {
+    "path": [
+      "gallery"
+    ],
+    "id_key": "id",
+    "src_key": "src",
+    "alt_key": "alt",
+    "caption_key": "caption",
+    "show_key": "consent",
+    "type_key": "lot_type",
+    "blur_key": "blur",
+    "types": [
+      "Retail",
+      "Apartments",
+      "Warehouse",
+      "Industrial",
+      "Small business",
+      "ADA"
+    ],
+    "type_label": "Kind of lot"
+  },
+  "upload": {
+    "dir": "public/photos/uploads",
+    "url_prefix": "/photos/uploads",
+    "naming": "random",
+    "format": "jpeg",
+    "variants": [
+      {
+        "suffix": "",
+        "max": 2000
+      }
+    ]
+  },
+  "photo_slots": [
+    {
+      "label": "Home page, top photo",
+      "path": [
+        "photo_assignments",
+        "hero"
+      ]
+    },
+    {
+      "label": "Home page, family section photo",
+      "path": [
+        "photo_assignments",
+        "trust"
+      ]
+    },
+    {
+      "label": "About page photo",
+      "path": [
+        "photo_assignments",
+        "about"
+      ]
+    }
+  ],
+  "photo_slot_maps": [
+    {
+      "label": "Page header photo",
+      "path": [
+        "photo_assignments",
+        "pages"
+      ]
+    }
+  ],
+  "photo_lists": [
+    {
+      "label": "Home page photo strip",
+      "path": [
+        "pages",
+        "/",
+        "blocks",
+        {
+          "id": "work_strip"
+        },
+        "tiles"
+      ],
+      "id_key": "id",
+      "tag_key": "tag"
+    }
+  ],
+  "promos": {
+    "path": [
+      "promos"
+    ],
+    "max": 10
+  },
+  "theme": {
+    "accent": "#FFE500",
+    "accentInk": "#111111"
+  }
+}

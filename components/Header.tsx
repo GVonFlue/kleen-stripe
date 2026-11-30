@@ -31,7 +31,7 @@ export default function Header() {
           <Logo variant="lockup" className="w-[132px] sm:w-[164px]" />
         </Link>
 
-        <nav aria-label="Primary" className="hidden items-center gap-5 lg:flex">
+        <nav aria-label={content.ui.a11y.primary_nav} className="hidden items-center gap-5 lg:flex">
           {nav.primary.map((item) => (
             <Link
               key={item.href}

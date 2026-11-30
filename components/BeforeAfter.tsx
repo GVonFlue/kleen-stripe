@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
+import { content } from "@/lib/content";
+import { interpolate } from "@/lib/render";
 
 /**
  * A draggable wipe between the same lot before and after. The handle is a painted
@@ -109,7 +111,7 @@ export default function BeforeAfter({
       <button
         type="button"
         role="slider"
-        aria-label={`${beforeLabel} and ${afterLabel}`}
+        aria-label={interpolate(content.ui.a11y.before_after_slider, { before: beforeLabel, after: afterLabel })}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={Math.round(pct)}

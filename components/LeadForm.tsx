@@ -131,7 +131,7 @@ export default function LeadForm({
       <input type="hidden" name="rendered_at" ref={renderedAt} defaultValue={String(Date.now())} />
 
       <div aria-hidden="true" className="absolute left-[-9999px] top-auto h-px w-px overflow-hidden">
-        <label htmlFor={`company_website-${variant}`}>Company website</label>
+        <label htmlFor={`company_website-${variant}`}>{content.ui.a11y.honeypot_label}</label>
         <input id={`company_website-${variant}`} name="company_website" type="text" tabIndex={-1} autoComplete="off" />
       </div>
 

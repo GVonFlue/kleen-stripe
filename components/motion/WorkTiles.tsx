@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
 import { content } from "@/lib/content";
+import { interpolate } from "@/lib/render";
 
 type Tile = { id: string; tag: string };
 
@@ -58,7 +59,7 @@ export default function WorkTiles({ tiles }: { tiles: Tile[] }) {
             key={tile.id}
             type="button"
             onClick={() => setOpen(i)}
-            aria-label={`Open photograph: ${photo!.alt}`}
+            aria-label={interpolate(content.ui.a11y.open_photo, { alt: photo!.alt })}
             className="group relative m-0 block aspect-[4/3] overflow-hidden bg-[var(--asphalt)] p-0 text-left"
           >
             <Image
@@ -100,15 +101,15 @@ export default function WorkTiles({ tiles }: { tiles: Tile[] }) {
           <button
             type="button"
             onClick={() => setOpen(null)}
-            aria-label="Close"
+            aria-label={content.ui.a11y.close}
             className="ks-label absolute right-3 top-3 min-h-11 border-2 border-white/50 bg-black/55 px-3 py-2 text-white sm:right-4 sm:top-4"
           >
-            Close
+            {content.ui.a11y.close}
           </button>
           <button
             type="button"
             onClick={(e) => { e.stopPropagation(); move(-1); }}
-            aria-label="Previous photograph"
+            aria-label={content.ui.a11y.previous_photo}
             className="absolute left-2 top-1/2 flex h-12 w-12 -translate-y-1/2 items-center justify-center bg-black/55 text-3xl leading-none text-white hover:text-[var(--accent)] sm:left-3"
           >
             {"‹"}
@@ -116,7 +117,7 @@ export default function WorkTiles({ tiles }: { tiles: Tile[] }) {
           <button
             type="button"
             onClick={(e) => { e.stopPropagation(); move(1); }}
-            aria-label="Next photograph"
+            aria-label={content.ui.a11y.next_photo}
             className="absolute right-2 top-1/2 flex h-12 w-12 -translate-y-1/2 items-center justify-center bg-black/55 text-3xl leading-none text-white hover:text-[var(--accent)] sm:right-3"
           >
             {"›"}

@@ -57,9 +57,21 @@ npm run content:selftest    negative-test every check in the auditor
 npm run audit               definition-of-done audit against rendered HTML
 npm run audit:selftest      negative-test every check in audit.mjs
 npm run check:render        real Chromium: console, overflow, tap targets, contrast, no-JS
+npm test                    copy scan, portal tests, auditor selftest
+npm run copy:scan           fails on any visitor-facing string typed into JSX
 ```
 
-`scripts/` does not exist yet. Building it is checkpoint 3.
+`scripts/` holds only `copy-scan.mjs` and the lead-magnet builder. `audit.mjs`, `audit.selftest.mjs`
+and `check-render.mjs` are still not built (checkpoint 3), so those three commands fail.
+
+## Client self-edit portal
+
+`/portal` lets the client change copy, photos and promos. `docs/PORTAL.md` has the decisions.
+What it may edit is `content/portal.json`; the code in `portal/` has no client values and is identical
+on every site that carries the portal (Level Up too), so change it in one place and copy it. Every
+save is re-parsed with `content/schema.ts` before it is written. Saves go to an edits branch, never
+`main`; only an owner can publish, and publishing merges the exact commit they reviewed. A new
+visitor-facing string still goes in the content file, never in JSX, or the client cannot edit it.
 
 ## How to work here
 

@@ -38,7 +38,7 @@ export default function ClosingBar({ cta }: ClosingBarProps) {
   const showSecondaryCall = primary.href !== telHref(content.business.phone_primary);
 
   return (
-    <section aria-label="Get in touch" className="bg-[var(--accent)] py-14 sm:py-16">
+    <section aria-label={content.ui.a11y.closing_region} className="bg-[var(--accent)] py-14 sm:py-16">
       <div className="mx-auto max-w-3xl px-4 text-center">
         <h2 className="text-[length:var(--text-display)] font-extrabold leading-[1.1] text-[var(--ink)]">
           {closingCopy.heading}

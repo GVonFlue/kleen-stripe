@@ -25,7 +25,7 @@ export default function Footer() {
           <p className="mt-2 max-w-xs text-sm text-[var(--surface)]/70">{business.service_area_statement}</p>
         </div>
 
-        <nav aria-label="Footer" className="flex flex-col">
+        <nav aria-label={content.ui.a11y.footer_nav} className="flex flex-col">
           {nav.primary.map((item) => (
             <Link
               key={item.href}

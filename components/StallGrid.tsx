@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { content } from "@/lib/content";
 
 // Five standard stalls, then the accessible stall, then its access aisle. Seven
 // columns, because an accessible stall without the aisle beside it is the single
@@ -91,7 +92,7 @@ export default function StallGrid() {
         viewBox={`0 0 ${W} 190`}
         className="w-full"
         role="img"
-        aria-label="A row of parking stalls filling in as the page scrolls, ending with the accessible stall and the hatched access aisle beside it, both marked in blue"
+        aria-label={content.ui.a11y.stall_grid}
       >
         {/* The pavement. Slightly lighter than the band behind it so the drawing
             reads as a lot rather than as lines floating on the page. */}

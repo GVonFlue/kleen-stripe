@@ -33,7 +33,8 @@ client's old site rather than from Devin directly. Those render in draft with a 
 launch build until he confirms them.
 
 This is the same shape as the ProyTech self-edit portal architecture: schema-validated content,
-code that only renders it.
+code that only renders it. The portal itself is at `/portal` (forms only, phase 1): see
+`docs/PORTAL.md`. `npm run copy:scan` fails on any visitor-facing string typed into JSX.
 
 ## Environment variables
 
@@ -41,6 +42,7 @@ code that only renders it.
 | --- | --- | --- |
 | `FORM_ENDPOINT` | `/api/lead` | The `action` on every form. Point it at the real endpoint or a Formspree URL. |
 | `LAUNCH` | unset | `1` runs the strict content audit. Launch builds must use it. |
+| `PORTAL_*` | unset | The client self-edit portal at `/portal`. Unset keeps it closed. See `docs/PORTAL.md`. |
 
 No secrets in this repo and none belong here. Keys live in the host's environment.
 

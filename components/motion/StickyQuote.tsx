@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { content } from "@/lib/content";
-import { telHref } from "@/lib/render";
+import { telHref, interpolate } from "@/lib/render";
 
 /**
  * A call and text bar that rises once the hero has scrolled past, on phones only.
@@ -44,14 +44,14 @@ export default function StickyQuote() {
           tabIndex={show ? 0 : -1}
           className="flex min-h-14 flex-1 items-center justify-center gap-2 text-base font-semibold text-[var(--asphalt-ink)]"
         >
-          {`Call ${content.business.phone_display}`}
+          {interpolate(content.ui.call_with_number, { phone: content.business.phone_display })}
         </a>
         <a
           href={sms}
           tabIndex={show ? 0 : -1}
           className="flex min-h-14 flex-1 items-center justify-center gap-2 bg-[var(--accent)] text-base font-semibold text-[var(--accent-ink)]"
         >
-          Text a photo
+          {content.ui.text_photo_label}
         </a>
       </div>
     </div>

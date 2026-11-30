@@ -7,6 +7,7 @@ import QuoteAside from "@/components/QuoteAside";
 import InlineQuote from "@/components/InlineQuote";
 import JsonLd from "@/components/JsonLd";
 import { breadcrumbs } from "@/lib/schema-org";
+import { content } from "@/lib/content";
 
 type Buyer = Content["buyers"][number];
 
@@ -23,12 +24,12 @@ export default function BuyerPage({ buyer }: { buyer: Buyer }) {
     <>
       <JsonLd
         data={breadcrumbs([
-          { name: "Home", path: "/" },
+          { name: content.ui.crumbs.home, path: "/" },
           { name: buyer.label, path: `/${buyer.slug}/` },
         ])}
       />
       <Band tone="asphalt" seam={false}>
-        <PageHeader crumbs={[{ label: "Home", href: "/" }, { label: buyer.label }]} h1={buyer.h1} lede={buyer.pain} path={`/${buyer.slug}/`} />
+        <PageHeader crumbs={[{ label: content.ui.crumbs.home, href: "/" }, { label: buyer.label }]} h1={buyer.h1} lede={buyer.pain} path={`/${buyer.slug}/`} />
 
         <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:py-16 lg:grid-cols-[1.35fr_0.65fr] lg:gap-14">
           <article>
