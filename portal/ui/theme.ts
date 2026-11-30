@@ -3,7 +3,7 @@ import type { CSSProperties } from "react";
 /**
  * The portal's own colours, so it never depends on a site's CSS variable names
  * (every client site names them differently). Neutral by default; a site can set
- * its accent in content/portal.json `theme` so the editor feels like theirs.
+ * its accent in its portal config (`theme`) so the editor feels like theirs.
  */
 export type PortalTheme = { accent?: string; accentInk?: string };
 
