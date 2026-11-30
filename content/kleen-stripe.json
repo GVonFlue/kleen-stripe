@@ -1616,6 +1616,11 @@
       "photo_placeholder": "Photo placeholder: {{slot}}",
       "photo_needed": "Photo needed",
       "photo_draft_note": "draft placeholder, not for launch"
+    },
+    "crumbs": {
+      "home": "Home",
+      "services": "Services",
+      "service_areas": "Service Area"
     }
   },
   "source_tags": [

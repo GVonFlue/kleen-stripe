@@ -11,6 +11,9 @@ import type { EditorData } from "../save";
 import type { Field, GalleryItem, Op } from "../core";
 import { promoLive } from "@/lib/promo";
 import { S } from "../strings";
+import ReviewPanel from "./Review";
+import FallbackImg from "./FallbackImg";
+import { themeStyle, type PortalTheme } from "./theme";
 
 type Promo = {
   id: string;
@@ -22,7 +25,7 @@ type Promo = {
   ends: string | null;
 };
 type Upload = { key: string; data: string; blur: string | null; preview: string; bytes: number };
-type NewPhoto = { upload: Upload; alt: string; caption: string; type: string };
+type NewPhoto = { upload: Upload; alt: string; caption: string; type: string | null };
 type Issue = { fieldId: string | null; message: string };
 
 const MAX_SAVE_BYTES = 4_000_000; // stays under Vercel's 4.5 MB request limit with room for the JSON
@@ -68,13 +71,13 @@ function FieldBox({ f, value, issue, onChange, onRevert, disabled }: {
   const id = `f-${encodeURIComponent(f.id)}`;
   const text = typeof value === "string" ? value : value ?? "";
   return (
-    <div className={`border-l-4 py-1 pl-3 ${issue ? "border-red-600" : changed ? "border-[var(--accent)]" : "border-transparent"}`}>
+    <div className={`border-l-4 py-1 pl-3 ${issue ? "border-red-600" : changed ? "border-[var(--p-accent)]" : "border-transparent"}`}>
       <div className="flex items-baseline justify-between gap-3">
-        <label htmlFor={id} className="text-sm font-semibold text-[var(--ink)]">
+        <label htmlFor={id} className="text-sm font-semibold text-[var(--p-ink)]">
           {f.label}
         </label>
         {changed && (
-          <button type="button" onClick={onRevert} className="text-xs font-semibold text-[var(--ink)]/60 underline">
+          <button type="button" onClick={onRevert} className="text-xs font-semibold text-[var(--p-ink)]/60 underline">
             {S.revert}
           </button>
         )}
@@ -86,7 +89,7 @@ function FieldBox({ f, value, issue, onChange, onRevert, disabled }: {
           disabled={disabled}
           onChange={(e) => onChange(e.target.value)}
           rows={Math.min(8, Math.max(2, Math.ceil(text.length / 80)))}
-          className="mt-1 w-full border border-[var(--line)] p-2 text-[15px] leading-relaxed"
+          className="mt-1 w-full border border-[var(--p-line)] p-2 text-[15px] leading-relaxed"
         />
       ) : (
         <input
@@ -94,10 +97,10 @@ function FieldBox({ f, value, issue, onChange, onRevert, disabled }: {
           value={text}
           disabled={disabled}
           onChange={(e) => onChange(e.target.value)}
-          className="mt-1 min-h-10 w-full border border-[var(--line)] px-2 text-[15px]"
+          className="mt-1 min-h-10 w-full border border-[var(--p-line)] px-2 text-[15px]"
         />
       )}
-      <div className="mt-1 flex flex-wrap gap-x-4 text-xs text-[var(--ink)]/55">
+      <div className="mt-1 flex flex-wrap gap-x-4 text-xs text-[var(--p-ink)]/55">
         <span>{S.chars(text.length)}</span>
         {f.nullable && <span>{S.clearable}</span>}
         {f.tokens && <span>{S.tokenHint(f.tokens)}</span>}
@@ -112,19 +115,23 @@ function FieldBox({ f, value, issue, onChange, onRevert, disabled }: {
 }
 
 function Thumb({ src, alt, className = "" }: { src: string | undefined; alt: string; className?: string }) {
-  if (!src) return <div className={`bg-[var(--subtle)] ${className}`} />;
-  // eslint-disable-next-line @next/next/no-img-element
-  return <img src={src} alt={alt} className={`object-cover ${className}`} loading="lazy" />;
+  if (!src) return <div className={`bg-[var(--p-subtle)] ${className}`} />;
+  return <FallbackImg src={src} alt={alt} className={`object-cover ${className}`} />;
 }
 
 /* ------------------------------------------------------------ the editor */
 
-export default function PortalEditor({ siteName, data, sections, photoTypes }: {
+export default function PortalEditor({ siteName, data, sections, photoTypes, photoTypeLabel, photoCaptions, theme }: {
   siteName: string;
   data: EditorData;
   sections: { id: string; label: string }[];
   photoTypes: string[];
+  photoTypeLabel: string | null;
+  photoCaptions: boolean;
+  theme?: PortalTheme;
 }) {
+  const owner = data.role === "owner";
+  const waiting = data.review?.changes.length ?? 0;
   const fieldsById = useMemo(() => new Map(data.fields.map((f) => [f.id, f])), [data.fields]);
   const [values, setValues] = useState<Record<string, any>>(() => Object.fromEntries(data.fields.map((f) => [f.id, f.value])));
   const [base, setBase] = useState<Record<string, any>>(() => Object.fromEntries(data.fields.map((f) => [f.id, f.value])));
@@ -133,7 +140,7 @@ export default function PortalEditor({ siteName, data, sections, photoTypes }: {
   const [adds, setAdds] = useState<NewPhoto[]>([]);
   const [replaces, setReplaces] = useState<Record<string, Upload>>({});
   const [draft, setDraft] = useState<NewPhoto | null>(null);
-  const [tab, setTab] = useState<string>(sections[0]?.id ?? "photos");
+  const [tab, setTab] = useState<string>(owner && waiting > 0 ? "review" : sections[0]?.id ?? "photos");
   const [query, setQuery] = useState("");
   const [baseSha, setBaseSha] = useState(data.baseSha);
   const [busy, setBusy] = useState(false);
@@ -202,12 +209,10 @@ export default function PortalEditor({ siteName, data, sections, photoTypes }: {
       if (res.ok && body.ok) {
         setNotice({ kind: "ok", text: S.saved });
         setBaseSha(body.sha);
-        if (uploads.length) {
-          // New photos get their ids from the server; reload to pick them up.
-          setAdds([]);
-          setReplaces({});
-          setTimeout(() => window.location.reload(), 900);
-        }
+        // Reload so new photo ids and the waiting-for-approval list are current.
+        setAdds([]);
+        setReplaces({});
+        setTimeout(() => window.location.reload(), 1200);
         setBase(values);
         setPromoBase(JSON.stringify(promos));
       } else {
@@ -265,14 +270,19 @@ export default function PortalEditor({ siteName, data, sections, photoTypes }: {
   const galleryFields = (id: string) => data.fields.filter((f) => f.group === `photo:${id}`);
 
   const today = new Date().toLocaleDateString("en-CA");
-  const tabs = [...sections, { id: "photos", label: S.tabPhotos }, { id: "promos", label: S.tabPromos }];
+  const tabs = [
+    ...(data.review ? [{ id: "review", label: `${owner ? S.tabReview : S.tabWaiting}${waiting ? ` (${waiting})` : ""}` }] : []),
+    ...sections,
+    { id: "photos", label: S.tabPhotos },
+    { id: "promos", label: S.tabPromos },
+  ];
 
   return (
-    <div className="min-h-screen bg-[var(--subtle)] pb-28 text-[var(--ink)]">
-      <header className="border-b border-[var(--line)] bg-white">
+    <div style={themeStyle(theme)} className="min-h-screen bg-[var(--p-subtle)] pb-28 text-[var(--p-ink)]">
+      <header className="border-b border-[var(--p-line)] bg-white">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
           <div>
-            <p className="text-sm font-semibold text-[var(--ink)]/60">{siteName}</p>
+            <p className="text-sm font-semibold text-[var(--p-ink)]/60">{siteName}</p>
             <h1 className="text-xl font-extrabold">{S.title}</h1>
           </div>
           <div className="flex items-center gap-4 text-sm font-semibold">
@@ -284,13 +294,24 @@ export default function PortalEditor({ siteName, data, sections, photoTypes }: {
             </button>
           </div>
         </div>
-        <div className={`px-4 py-2 text-center text-sm ${ro ? "bg-amber-100" : "bg-[var(--subtle)]"}`}>
+        <div className={`px-4 py-2 text-center text-sm ${ro ? "bg-amber-100" : "bg-[var(--p-subtle)]"}`}>
           {ro ? (
             <span>
               <strong>{S.readOnly}.</strong> {data.saveBlockedReason}
             </span>
           ) : (
-            <span>{S.editingBranch}</span>
+            <span>
+              {owner ? S.ownerBanner : S.editingBranch}{" "}
+              {data.approvalOff && owner && <strong>{S.approvalOff}</strong>}
+              {waiting > 0 && tab !== "review" && (
+                <>
+                  <strong>{S.waitingBanner(waiting)}</strong>{" "}
+                  <button type="button" className="font-semibold underline" onClick={() => setTab("review")}>
+                    {S.seeIt}
+                  </button>
+                </>
+              )}
+            </span>
           )}
         </div>
       </header>
@@ -305,7 +326,7 @@ export default function PortalEditor({ siteName, data, sections, photoTypes }: {
                 setTab(t.id);
                 setQuery("");
               }}
-              className={`whitespace-nowrap px-3 py-2 text-left text-sm font-semibold ${tab === t.id && !q ? "bg-[var(--ink)] text-white" : "bg-white hover:bg-white/70"}`}
+              className={`whitespace-nowrap px-3 py-2 text-left text-sm font-semibold ${tab === t.id && !q ? "bg-[var(--p-ink)] text-white" : "bg-white hover:bg-white/70"}`}
             >
               {t.label}
             </button>
@@ -323,7 +344,7 @@ export default function PortalEditor({ siteName, data, sections, photoTypes }: {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={S.searchPlaceholder}
-              className="mt-1 min-h-11 w-full border border-[var(--line)] bg-white px-3"
+              className="mt-1 min-h-11 w-full border border-[var(--p-line)] bg-white px-3"
             />
           </div>
 
@@ -337,10 +358,12 @@ export default function PortalEditor({ siteName, data, sections, photoTypes }: {
             </div>
           )}
 
+          {!q && tab === "review" && data.review && <ReviewPanel review={data.review} owner={owner} />}
+
           {/* ------------------------------------------------ text sections */}
-          {(q || (tab !== "photos" && tab !== "promos")) && (
+          {(q || (tab !== "photos" && tab !== "promos" && tab !== "review")) && (
             <div className="grid gap-5">
-              {Object.keys(groups).length === 0 && <p className="text-[var(--ink)]/60">{S.noMatches}</p>}
+              {Object.keys(groups).length === 0 && <p className="text-[var(--p-ink)]/60">{S.noMatches}</p>}
               {Object.entries(groups).map(([g, fs]) => (
                 <section key={g} className="bg-white p-4">
                   <h2 className="mb-3 text-base font-extrabold">{g}</h2>
@@ -375,7 +398,7 @@ export default function PortalEditor({ siteName, data, sections, photoTypes }: {
                 <h2 className="mb-3 text-base font-extrabold">{S.photoSlots}</h2>
                 <div className="grid gap-4 sm:grid-cols-2">
                   {slotFields.map((f) => (
-                    <div key={f.id} className={`border-l-4 pl-3 ${issueFor(f.id) ? "border-red-600" : values[f.id] !== base[f.id] ? "border-[var(--accent)]" : "border-transparent"}`}>
+                    <div key={f.id} className={`border-l-4 pl-3 ${issueFor(f.id) ? "border-red-600" : values[f.id] !== base[f.id] ? "border-[var(--p-accent)]" : "border-transparent"}`}>
                       <label className="text-sm font-semibold" htmlFor={`s-${f.id}`}>
                         {f.label}
                       </label>
@@ -385,7 +408,7 @@ export default function PortalEditor({ siteName, data, sections, photoTypes }: {
                         disabled={ro}
                         value={values[f.id] ?? ""}
                         onChange={(e) => setVal(f.id, e.target.value || null)}
-                        className="mt-1 min-h-10 w-full border border-[var(--line)] bg-white px-2"
+                        className="mt-1 min-h-10 w-full border border-[var(--p-line)] bg-white px-2"
                       >
                         {f.nullable && <option value="">{S.none}</option>}
                         {gallery.map((g) => (
@@ -415,7 +438,7 @@ export default function PortalEditor({ siteName, data, sections, photoTypes }: {
                             disabled={ro}
                             value={values[pick.id] ?? ""}
                             onChange={(e) => setVal(pick.id, e.target.value)}
-                            className="min-h-10 w-full border border-[var(--line)] bg-white px-2 text-sm"
+                            className="min-h-10 w-full border border-[var(--p-line)] bg-white px-2 text-sm"
                           >
                             {gallery.map((x) => (
                               <option key={x.id} value={x.id} disabled={!x.show}>
@@ -429,7 +452,7 @@ export default function PortalEditor({ siteName, data, sections, photoTypes }: {
                               disabled={ro}
                               value={values[tag.id] ?? ""}
                               onChange={(e) => setVal(tag.id, e.target.value)}
-                              className="min-h-10 w-full border border-[var(--line)] px-2 text-sm"
+                              className="min-h-10 w-full border border-[var(--p-line)] px-2 text-sm"
                             />
                           )}
                           {(issueFor(pick.id) || (tag && issueFor(tag.id))) && (
@@ -444,7 +467,7 @@ export default function PortalEditor({ siteName, data, sections, photoTypes }: {
 
               <section className="bg-white p-4">
                 <h2 className="text-base font-extrabold">{S.gallery}</h2>
-                <p className="mb-4 text-sm text-[var(--ink)]/60">{S.galleryHelp}</p>
+                <p className="mb-4 text-sm text-[var(--p-ink)]/60">{S.galleryHelp}</p>
                 <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                   {gallery.map((g) => {
                     const fs = galleryFields(g.id);
@@ -453,7 +476,7 @@ export default function PortalEditor({ siteName, data, sections, photoTypes }: {
                     const words = fs.filter((f) => f.kind === "text" || f.kind === "longtext");
                     const hidden = show && values[show.id] === false;
                     return (
-                      <div key={g.id} className={`grid content-start gap-2 border border-[var(--line)] p-3 ${hidden ? "opacity-60" : ""}`}>
+                      <div key={g.id} className={`grid content-start gap-2 border border-[var(--p-line)] p-3 ${hidden ? "opacity-60" : ""}`}>
                         <Thumb src={replaces[g.id]?.preview ?? g.src} alt={g.alt} className="aspect-[4/3] w-full" />
                         {replaces[g.id] && <p className="text-xs font-semibold">{S.replacing}</p>}
                         <label className="inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold underline">
@@ -475,7 +498,7 @@ export default function PortalEditor({ siteName, data, sections, photoTypes }: {
                         {kind && (
                           <label className="grid gap-1 text-sm font-semibold">
                             {kind.label}
-                            <select disabled={ro} value={values[kind.id]} onChange={(e) => setVal(kind.id, e.target.value)} className="min-h-10 border border-[var(--line)] bg-white px-2 font-normal">
+                            <select disabled={ro} value={values[kind.id]} onChange={(e) => setVal(kind.id, e.target.value)} className="min-h-10 border border-[var(--p-line)] bg-white px-2 font-normal">
                               {kind.options!.map((o) => (
                                 <option key={o}>{o}</option>
                               ))}
@@ -491,7 +514,7 @@ export default function PortalEditor({ siteName, data, sections, photoTypes }: {
                   })}
 
                   {adds.map((a, i) => (
-                    <div key={a.upload.key} className="grid content-start gap-2 border-2 border-dashed border-[var(--accent)] p-3">
+                    <div key={a.upload.key} className="grid content-start gap-2 border-2 border-dashed border-[var(--p-accent)] p-3">
                       <Thumb src={a.upload.preview} alt={a.alt} className="aspect-[4/3] w-full" />
                       <p className="text-xs font-semibold">{S.newPhoto}</p>
                       <p className="text-sm">{a.alt}</p>
@@ -502,29 +525,33 @@ export default function PortalEditor({ siteName, data, sections, photoTypes }: {
                   ))}
 
                   {!ro && (
-                    <div className="grid content-start gap-2 border-2 border-dashed border-[var(--line)] p-3">
+                    <div className="grid content-start gap-2 border-2 border-dashed border-[var(--p-line)] p-3">
                       <p className="font-extrabold">{S.addPhoto}</p>
-                      <p className="text-xs text-[var(--ink)]/60">{S.addPhotoHelp}</p>
+                      <p className="text-xs text-[var(--p-ink)]/60">{S.addPhotoHelp}</p>
                       {draft ? (
                         <>
                           <Thumb src={draft.upload.preview} alt="" className="aspect-[4/3] w-full" />
                           <label className="grid gap-1 text-sm font-semibold">
                             {S.describe}
-                            <textarea rows={2} value={draft.alt} onChange={(e) => setDraft({ ...draft, alt: e.target.value })} className="border border-[var(--line)] p-2 font-normal" />
-                            <span className="text-xs font-normal text-[var(--ink)]/55">{S.describeHelp}</span>
+                            <textarea rows={2} value={draft.alt} onChange={(e) => setDraft({ ...draft, alt: e.target.value })} className="border border-[var(--p-line)] p-2 font-normal" />
+                            <span className="text-xs font-normal text-[var(--p-ink)]/55">{S.describeHelp}</span>
                           </label>
-                          <label className="grid gap-1 text-sm font-semibold">
-                            {S.caption}
-                            <input value={draft.caption} onChange={(e) => setDraft({ ...draft, caption: e.target.value })} className="min-h-10 border border-[var(--line)] px-2 font-normal" />
-                          </label>
-                          <label className="grid gap-1 text-sm font-semibold">
-                            {S.kind}
-                            <select value={draft.type} onChange={(e) => setDraft({ ...draft, type: e.target.value })} className="min-h-10 border border-[var(--line)] bg-white px-2 font-normal">
-                              {photoTypes.map((t) => (
-                                <option key={t}>{t}</option>
-                              ))}
-                            </select>
-                          </label>
+                          {photoCaptions && (
+                            <label className="grid gap-1 text-sm font-semibold">
+                              {S.caption}
+                              <input value={draft.caption} onChange={(e) => setDraft({ ...draft, caption: e.target.value })} className="min-h-10 border border-[var(--p-line)] px-2 font-normal" />
+                            </label>
+                          )}
+                          {photoTypes.length > 0 && (
+                            <label className="grid gap-1 text-sm font-semibold">
+                              {photoTypeLabel}
+                              <select value={draft.type ?? ""} onChange={(e) => setDraft({ ...draft, type: e.target.value })} className="min-h-10 border border-[var(--p-line)] bg-white px-2 font-normal">
+                                {photoTypes.map((t) => (
+                                  <option key={t}>{t}</option>
+                                ))}
+                              </select>
+                            </label>
+                          )}
                           <div className="flex gap-3">
                             <button
                               type="button"
@@ -533,7 +560,7 @@ export default function PortalEditor({ siteName, data, sections, photoTypes }: {
                                 setAdds((x) => [...x, draft]);
                                 setDraft(null);
                               }}
-                              className="min-h-10 bg-[var(--ink)] px-3 text-sm font-bold text-white disabled:opacity-40"
+                              className="min-h-10 bg-[var(--p-ink)] px-3 text-sm font-bold text-white disabled:opacity-40"
                             >
                               {S.addIt}
                             </button>
@@ -543,13 +570,13 @@ export default function PortalEditor({ siteName, data, sections, photoTypes }: {
                           </div>
                         </>
                       ) : (
-                        <label className="inline-flex min-h-11 cursor-pointer items-center justify-center bg-[var(--ink)] px-3 text-sm font-bold text-white">
+                        <label className="inline-flex min-h-11 cursor-pointer items-center justify-center bg-[var(--p-ink)] px-3 text-sm font-bold text-white">
                           {S.choosePhoto}
                           <input
                             type="file"
                             accept="image/jpeg,image/png,image/webp"
                             className="sr-only"
-                            onChange={(e) => pickPhoto(e.target.files?.[0], (u) => setDraft({ upload: u, alt: "", caption: "", type: photoTypes[0] }))}
+                            onChange={(e) => pickPhoto(e.target.files?.[0], (u) => setDraft({ upload: u, alt: "", caption: "", type: photoTypes[0] ?? null }))}
                           />
                         </label>
                       )}
@@ -563,8 +590,8 @@ export default function PortalEditor({ siteName, data, sections, photoTypes }: {
           {/* ------------------------------------------------ promos */}
           {!q && tab === "promos" && (
             <div className="grid gap-5">
-              <p className="text-sm text-[var(--ink)]/70">{S.promosHelp}</p>
-              {promos.length === 0 && <p className="text-[var(--ink)]/60">{S.noPromos}</p>}
+              <p className="text-sm text-[var(--p-ink)]/70">{S.promosHelp}</p>
+              {promos.length === 0 && <p className="text-[var(--p-ink)]/60">{S.noPromos}</p>}
               {promos.map((p, i) => {
                 const up = (patch: Partial<Promo>) => setPromos((all) => all.map((x, j) => (j === i ? { ...x, ...patch } : x)));
                 // Same rule as the site's banner: the first live promo shows, the rest wait.
@@ -578,15 +605,15 @@ export default function PortalEditor({ siteName, data, sections, photoTypes }: {
                         <input type="checkbox" disabled={ro} checked={p.active} onChange={(e) => up({ active: e.target.checked })} className="h-5 w-5" />
                         {S.promoOn}
                       </label>
-                      <span className={`text-xs font-bold uppercase ${status === S.promoLiveNow ? "text-green-700" : "text-[var(--ink)]/50"}`}>{status}</span>
+                      <span className={`text-xs font-bold uppercase ${status === S.promoLiveNow ? "text-green-700" : "text-[var(--p-ink)]/50"}`}>{status}</span>
                     </div>
                     <label className="grid gap-1 text-sm font-semibold">
                       {S.promoHeadline}
-                      <input disabled={ro} value={p.headline} onChange={(e) => up({ headline: e.target.value })} className="min-h-10 border border-[var(--line)] px-2 font-normal" />
+                      <input disabled={ro} value={p.headline} onChange={(e) => up({ headline: e.target.value })} className="min-h-10 border border-[var(--p-line)] px-2 font-normal" />
                     </label>
                     <label className="grid gap-1 text-sm font-semibold">
                       {S.promoBody}
-                      <input disabled={ro} value={p.body ?? ""} onChange={(e) => up({ body: e.target.value || null })} className="min-h-10 border border-[var(--line)] px-2 font-normal" />
+                      <input disabled={ro} value={p.body ?? ""} onChange={(e) => up({ body: e.target.value || null })} className="min-h-10 border border-[var(--p-line)] px-2 font-normal" />
                     </label>
                     <div className="grid gap-3 sm:grid-cols-2">
                       <label className="grid gap-1 text-sm font-semibold">
@@ -595,7 +622,7 @@ export default function PortalEditor({ siteName, data, sections, photoTypes }: {
                           disabled={ro}
                           value={p.cta?.label ?? ""}
                           onChange={(e) => up({ cta: e.target.value ? { label: e.target.value, href: p.cta?.href ?? "/contact/" } : null })}
-                          className="min-h-10 border border-[var(--line)] px-2 font-normal"
+                          className="min-h-10 border border-[var(--p-line)] px-2 font-normal"
                         />
                       </label>
                       <label className="grid gap-1 text-sm font-semibold">
@@ -604,22 +631,22 @@ export default function PortalEditor({ siteName, data, sections, photoTypes }: {
                           disabled={ro || !p.cta}
                           value={p.cta?.href ?? ""}
                           onChange={(e) => p.cta && up({ cta: { ...p.cta, href: e.target.value } })}
-                          className="min-h-10 border border-[var(--line)] px-2 font-normal"
+                          className="min-h-10 border border-[var(--p-line)] px-2 font-normal"
                         />
-                        <span className="text-xs font-normal text-[var(--ink)]/55">{S.promoLinkHelp}</span>
+                        <span className="text-xs font-normal text-[var(--p-ink)]/55">{S.promoLinkHelp}</span>
                       </label>
                       <label className="grid gap-1 text-sm font-semibold">
                         {S.promoStarts}
-                        <input type="date" disabled={ro} value={p.starts ?? ""} onChange={(e) => up({ starts: e.target.value || null })} className="min-h-10 border border-[var(--line)] px-2 font-normal" />
+                        <input type="date" disabled={ro} value={p.starts ?? ""} onChange={(e) => up({ starts: e.target.value || null })} className="min-h-10 border border-[var(--p-line)] px-2 font-normal" />
                       </label>
                       <label className="grid gap-1 text-sm font-semibold">
                         {S.promoEnds}
-                        <input type="date" disabled={ro} value={p.ends ?? ""} onChange={(e) => up({ ends: e.target.value || null })} className="min-h-10 border border-[var(--line)] px-2 font-normal" />
+                        <input type="date" disabled={ro} value={p.ends ?? ""} onChange={(e) => up({ ends: e.target.value || null })} className="min-h-10 border border-[var(--p-line)] px-2 font-normal" />
                       </label>
                     </div>
                     <div>
-                      <p className="text-xs font-bold uppercase text-[var(--ink)]/50">{S.promoPreview}</p>
-                      <div className="on-asphalt mt-1 flex flex-wrap items-center justify-center gap-x-4 border-b-[3px] border-[var(--accent)] px-4 py-2.5 text-center text-sm">
+                      <p className="text-xs font-bold uppercase text-[var(--p-ink)]/50">{S.promoPreview}</p>
+                      <div className="mt-1 flex bg-[var(--p-ink)] text-white flex-wrap items-center justify-center gap-x-4 border-b-[3px] border-[var(--p-accent)] px-4 py-2.5 text-center text-sm">
                         <span className="font-semibold">{p.headline}</span>
                         {p.body && <span className="opacity-75">{p.body}</span>}
                         {p.cta && <span className="font-semibold underline">{p.cta.label}</span>}
@@ -637,7 +664,7 @@ export default function PortalEditor({ siteName, data, sections, photoTypes }: {
                 <button
                   type="button"
                   onClick={() => setPromos((all) => [...all, { id: slug("promo"), active: false, headline: "", body: null, cta: null, starts: null, ends: null }])}
-                  className="justify-self-start min-h-11 bg-[var(--ink)] px-4 text-sm font-bold text-white"
+                  className="justify-self-start min-h-11 bg-[var(--p-ink)] px-4 text-sm font-bold text-white"
                 >
                   {S.addPromo}
                 </button>
@@ -648,7 +675,7 @@ export default function PortalEditor({ siteName, data, sections, photoTypes }: {
       </div>
 
       {/* ------------------------------------------------ save bar */}
-      <div className="fixed inset-x-0 bottom-0 border-t border-[var(--line)] bg-white">
+      <div className="fixed inset-x-0 bottom-0 border-t border-[var(--p-line)] bg-white">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
           <p role="status" className={`text-sm font-semibold ${notice?.kind === "error" ? "text-red-700" : ""}`}>
             {notice ? notice.text : pending ? S.unsaved(pending) : S.allSaved}
@@ -663,7 +690,7 @@ export default function PortalEditor({ siteName, data, sections, photoTypes }: {
               type="button"
               onClick={save}
               disabled={ro || busy || pending === 0}
-              className="min-h-11 bg-[var(--accent)] px-5 font-bold text-[var(--accent-ink)] disabled:opacity-40"
+              className="min-h-11 bg-[var(--p-accent)] px-5 font-bold text-[var(--p-accent-ink)] disabled:opacity-40"
             >
               {busy ? S.saving : S.save}
             </button>

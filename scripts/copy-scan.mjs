@@ -12,6 +12,9 @@
  *   - JSX text with a word in it
  *   - a string or template literal rendered directly as a JSX child
  *   - a literal alt / aria-label / title / placeholder / label attribute
+ *   - a sentence in an object property that is rendered as copy (label, placeholder,
+ *     content, message, heading...), e.g. { label: "Text Heber a question" }. A
+ *     sentence here means two or more words: a CSS value or a key never has a space.
  *
  * A string that is genuinely not copy (a CSS value, a data attribute) never hits
  * these rules. If one ever must stay, put `copy-scan: allow <reason>` in a comment
@@ -20,7 +23,7 @@
  * Usage: node scripts/copy-scan.mjs [dir ...]   (default: app components)
  */
 import { readFileSync, readdirSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join, relative, resolve } from "node:path";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
@@ -29,6 +32,8 @@ const { parse } = require("next/dist/compiled/babel/parser");
 const ROOT = new URL("..", import.meta.url).pathname;
 const COPY_ATTRS = new Set(["alt", "aria-label", "title", "placeholder", "label", "aria-description"]);
 const WORD = /[A-Za-z]{2,}/;
+const COPY_PROPS = new Set(["label", "placeholder", "content", "message", "heading", "eyebrow", "body", "text", "description", "alt", "title", "siteName", "headline", "cta"]);
+const SENTENCE = /[A-Za-z]{2,}[^\n]*\s+[^\n]*[A-Za-z]{2,}/;
 
 function files(dir) {
   const out = [];
@@ -75,6 +80,15 @@ export function scanSource(src, file = "<inline>") {
       if (e.type === "TemplateLiteral" && WORD.test(templateText(e))) hit(node, templateText(e), "template rendered as a child");
     }
 
+    if (node.type === "ObjectProperty" && !node.computed) {
+      const key = node.key.type === "Identifier" ? node.key.name : node.key.type === "StringLiteral" ? node.key.value : null;
+      const v = node.value;
+      if (key && COPY_PROPS.has(key)) {
+        if (v.type === "StringLiteral" && SENTENCE.test(v.value)) hit(node, v.value, `literal ${key}: in an object`);
+        if (v.type === "TemplateLiteral" && SENTENCE.test(templateText(v))) hit(node, templateText(v), `literal ${key}: in an object`);
+      }
+    }
+
     if (node.type === "JSXAttribute" && node.name && COPY_ATTRS.has(node.name.name)) {
       const v = node.value;
       if (!v) return;
@@ -92,7 +106,7 @@ export function scanSource(src, file = "<inline>") {
 const isMain = process.argv[1] && new URL(import.meta.url).pathname === process.argv[1];
 if (isMain) {
   const dirs = process.argv.slice(2).length ? process.argv.slice(2) : ["app", "components"];
-  const all = dirs.flatMap((d) => files(join(ROOT, d))).flatMap((f) => scanSource(readFileSync(f, "utf8"), relative(ROOT, f)));
+  const all = dirs.flatMap((d) => files(resolve(ROOT, d))).flatMap((f) => scanSource(readFileSync(f, "utf8"), relative(ROOT, f)));
   if (all.length) {
     console.error(`copy-scan: ${all.length} visitor-readable string(s) typed into JSX. Move each into the content file.\n`);
     for (const h of all) console.error(`  ${h.file}:${h.line}  ${h.why}: "${h.text}"`);

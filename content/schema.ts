@@ -326,6 +326,8 @@ export const uiSchema = z.object({
    *  scripts/copy-scan.mjs now fails the build on any new one. A line with a
    *  {{token}} is filled at render with fill() from lib/render.ts. */
   skip_link: copy(40),
+  /** Breadcrumb labels, on screen and in the BreadcrumbList JSON-LD. */
+  crumbs: z.object({ home: copy(30), services: copy(30), service_areas: copy(30) }),
   call_with_number: copy(40),
   text_photo_label: copy(30),
   /** Read by assistive tech only. Still copy: a screen reader user hears every one. */

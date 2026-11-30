@@ -1,22 +1,35 @@
 /**
- * Portal login: one password per client site, held in the host's environment.
+ * Portal login: a client password and an owner password, held in the host's
+ * environment. The client edits; the owner edits and approves what goes live.
  *
- * Fails closed. If PORTAL_PASSWORD or PORTAL_SESSION_SECRET is unset, nobody can
- * log in and every portal route answers as logged out. A secret shorter than 32
- * characters counts as unset, because a short HMAC key is a guessable one.
+ * Fails closed:
+ * - With no PORTAL_SESSION_SECRET (or one under 32 characters, a guessable HMAC
+ *   key) nobody can log in.
+ * - With no PORTAL_OWNER_PASSWORD there is no owner login, so nothing can be
+ *   approved. If it equals the client password, it is ignored for the same
+ *   reason: a client must never be able to approve their own change.
  *
- * The session cookie is "<expiry>.<hmac(expiry)>": no user data, nothing to
- * decode, and changing PORTAL_SESSION_SECRET logs everyone out.
+ * The cookie is "<role>.<expiry>.<hmac(role.expiry)>": nothing to decode, the role
+ * cannot be edited without the secret, and rotating the secret logs everyone out.
  */
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 export const SESSION_COOKIE = "portal_session";
 export const SESSION_SECONDS = 12 * 60 * 60;
 
+export type Role = "client" | "owner";
 type Env = Record<string, string | undefined>;
 
+const secretOk = (env: Env) => (env.PORTAL_SESSION_SECRET?.length ?? 0) >= 32;
+const ownerPassword = (env: Env) =>
+  env.PORTAL_OWNER_PASSWORD && env.PORTAL_OWNER_PASSWORD !== env.PORTAL_PASSWORD ? env.PORTAL_OWNER_PASSWORD : null;
+
 export function authConfigured(env: Env = process.env): boolean {
-  return !!env.PORTAL_PASSWORD && (env.PORTAL_SESSION_SECRET?.length ?? 0) >= 32;
+  return secretOk(env) && !!(env.PORTAL_PASSWORD || ownerPassword(env));
+}
+
+export function ownerConfigured(env: Env = process.env): boolean {
+  return secretOk(env) && !!ownerPassword(env);
 }
 
 function sign(payload: string, secret: string): string {
@@ -32,26 +45,32 @@ function safeEqual(a: string, b: string): boolean {
   return timingSafeEqual(hx, hy) && x.length === y.length;
 }
 
-export function passwordOk(given: unknown, env: Env = process.env): boolean {
-  if (!authConfigured(env) || typeof given !== "string" || given.length === 0 || given.length > 200) return false;
-  return safeEqual(given, env.PORTAL_PASSWORD!);
+/** Which role a password opens, or null. Both are compared, so timing does not say which exists. */
+export function roleFor(given: unknown, env: Env = process.env): Role | null {
+  if (!authConfigured(env) || typeof given !== "string" || given.length === 0 || given.length > 200) return null;
+  const owner = ownerPassword(env);
+  const isOwner = owner ? safeEqual(given, owner) : false;
+  const isClient = env.PORTAL_PASSWORD ? safeEqual(given, env.PORTAL_PASSWORD) : false;
+  return isOwner ? "owner" : isClient ? "client" : null;
 }
 
-export function makeSession(now: number = Date.now(), env: Env = process.env): string {
+export function makeSession(role: Role, now: number = Date.now(), env: Env = process.env): string {
   if (!authConfigured(env)) throw new Error("Portal auth is not configured.");
-  const exp = String(Math.floor(now / 1000) + SESSION_SECONDS);
-  return `${exp}.${sign(exp, env.PORTAL_SESSION_SECRET!)}`;
+  const payload = `${role}.${Math.floor(now / 1000) + SESSION_SECONDS}`;
+  return `${payload}.${sign(payload, env.PORTAL_SESSION_SECRET!)}`;
 }
 
-export function sessionOk(cookie: string | undefined, now: number = Date.now(), env: Env = process.env): boolean {
-  if (!authConfigured(env) || !cookie) return false;
-  const dot = cookie.indexOf(".");
-  if (dot < 1) return false;
-  const exp = cookie.slice(0, dot);
-  const mac = cookie.slice(dot + 1);
-  if (!/^\d{9,11}$/.test(exp)) return false;
-  if (Number(exp) * 1000 < now) return false;
-  return safeEqual(mac, sign(exp, env.PORTAL_SESSION_SECRET!));
+/** The role a cookie carries, or null if it is missing, expired, forged or the role is switched off. */
+export function sessionRole(cookie: string | undefined, now: number = Date.now(), env: Env = process.env): Role | null {
+  if (!authConfigured(env) || !cookie) return null;
+  const m = cookie.match(/^(client|owner)\.(\d{9,11})\.([\w-]+)$/);
+  if (!m) return null;
+  const [, role, exp, mac] = m;
+  if (Number(exp) * 1000 < now) return null;
+  if (!safeEqual(mac, sign(`${role}.${exp}`, env.PORTAL_SESSION_SECRET!))) return null;
+  if (role === "owner" && !ownerConfigured(env)) return null;
+  if (role === "client" && !env.PORTAL_PASSWORD) return null;
+  return role as Role;
 }
 
 /** Five tries a minute per address. In memory: resets on redeploy, per instance. */

@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import { S } from "../strings";
+import { themeStyle, type PortalTheme } from "./theme";
 
-export default function PortalLogin({ siteName, closed = false }: { siteName: string; closed?: boolean }) {
+export default function PortalLogin({ siteName, closed = false, theme }: { siteName: string; closed?: boolean; theme?: PortalTheme }) {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -29,15 +30,15 @@ export default function PortalLogin({ siteName, closed = false }: { siteName: st
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[var(--subtle)] px-4">
-      <div className="w-full max-w-sm border border-[var(--line)] bg-white p-7">
-        <p className="text-sm font-semibold text-[var(--ink)]/60">{siteName}</p>
-        <h1 className="mt-1 text-2xl font-extrabold text-[var(--ink)]">{closed ? S.title : S.loginHeading}</h1>
+    <main style={themeStyle(theme)} className="flex min-h-screen items-center justify-center bg-[var(--p-subtle)] px-4">
+      <div className="w-full max-w-sm border border-[var(--p-line)] bg-white p-7">
+        <p className="text-sm font-semibold text-[var(--p-ink)]/60">{siteName}</p>
+        <h1 className="mt-1 text-2xl font-extrabold text-[var(--p-ink)]">{closed ? S.title : S.loginHeading}</h1>
         {closed ? (
-          <p className="mt-4 text-[var(--ink)]/80">{S.closed}</p>
+          <p className="mt-4 text-[var(--p-ink)]/80">{S.closed}</p>
         ) : (
           <form onSubmit={submit} className="mt-5 grid gap-3">
-            <label className="text-sm font-semibold text-[var(--ink)]" htmlFor="portal-password">
+            <label className="text-sm font-semibold text-[var(--p-ink)]" htmlFor="portal-password">
               {S.passwordLabel}
             </label>
             <input
@@ -47,7 +48,7 @@ export default function PortalLogin({ siteName, closed = false }: { siteName: st
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="min-h-11 border border-[var(--line)] px-3 text-base"
+              className="min-h-11 border border-[var(--p-line)] px-3 text-base"
             />
             {error && (
               <p role="alert" className="text-sm font-semibold text-red-700">
@@ -57,7 +58,7 @@ export default function PortalLogin({ siteName, closed = false }: { siteName: st
             <button
               type="submit"
               disabled={busy}
-              className="mt-1 min-h-11 bg-[var(--accent)] px-4 font-bold text-[var(--accent-ink)] disabled:opacity-60"
+              className="mt-1 min-h-11 bg-[var(--p-accent)] px-4 font-bold text-[var(--p-accent-ink)] disabled:opacity-60"
             >
               {busy ? S.signingIn : S.signIn}
             </button>

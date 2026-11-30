@@ -31,14 +31,14 @@ export default function AreaPage({ area, content }: { area: Area; content: Conte
     <>
       <JsonLd
         data={breadcrumbs([
-          { name: "Home", path: "/" },
-          { name: "Service Area", path: "/service-areas/" },
+          { name: content.ui.crumbs.home, path: "/" },
+          { name: content.ui.crumbs.service_areas, path: "/service-areas/" },
           { name: area.city, path: `/${area.slug}/` },
         ])}
       />
       <Band tone="asphalt" seam={false}>
         <PageHeader
-          crumbs={[{ label: "Home", href: "/" }, { label: "Service Area", href: "/service-areas/" }, { label: area.city }]}
+          crumbs={[{ label: content.ui.crumbs.home, href: "/" }, { label: content.ui.crumbs.service_areas, href: "/service-areas/" }, { label: area.city }]}
           h1={h1}
           lede={lede}
           path={`/${area.slug}/`}

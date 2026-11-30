@@ -67,8 +67,10 @@ and `check-render.mjs` are still not built (checkpoint 3), so those three comman
 ## Client self-edit portal
 
 `/portal` lets the client change copy, photos and promos. `docs/PORTAL.md` has the decisions.
-What it may edit is `content/portal.json`; the code in `portal/` has no client values. Every save is
-re-parsed with `content/schema.ts` before it is written, and it never writes to `main`. A new
+What it may edit is `content/portal.json`; the code in `portal/` has no client values and is identical
+on every site that carries the portal (Level Up too), so change it in one place and copy it. Every
+save is re-parsed with `content/schema.ts` before it is written. Saves go to an edits branch, never
+`main`; only an owner can publish, and publishing merges the exact commit they reviewed. A new
 visitor-facing string still goes in the content file, never in JSX, or the client cannot edit it.
 
 ## How to work here

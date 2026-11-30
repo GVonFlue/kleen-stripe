@@ -65,8 +65,8 @@ export default function ServicePage({ service, content }: { service: Service; co
       <JsonLd data={servicePageGraph(service)} />
       <JsonLd
         data={breadcrumbs([
-          { name: "Home", path: "/" },
-          { name: "Services", path: "/services/" },
+          { name: content.ui.crumbs.home, path: "/" },
+          { name: content.ui.crumbs.services, path: "/services/" },
           { name: service.name, path: `/${service.slug}/` },
         ])}
       />
@@ -83,7 +83,7 @@ export default function ServicePage({ service, content }: { service: Service; co
             <div className="stall-hatch" aria-hidden="true" />
             <div className="relative">
               <PageHeader
-                crumbs={[{ label: "Home", href: "/" }, { label: "Services", href: "/services/" }, { label: service.name }]}
+                crumbs={[{ label: content.ui.crumbs.home, href: "/" }, { label: content.ui.crumbs.services, href: "/services/" }, { label: service.name }]}
                 h1={service.h1}
                 lede={service.lede}
               />
@@ -91,7 +91,7 @@ export default function ServicePage({ service, content }: { service: Service; co
           </div>
         ) : (
           <PageHeader
-            crumbs={[{ label: "Home", href: "/" }, { label: "Services", href: "/services/" }, { label: service.name }]}
+            crumbs={[{ label: content.ui.crumbs.home, href: "/" }, { label: content.ui.crumbs.services, href: "/services/" }, { label: service.name }]}
             h1={service.h1}
             lede={service.lede}
             path={`/${service.slug}/`}

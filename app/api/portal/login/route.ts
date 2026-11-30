@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { authConfigured, loginRateLimited, makeSession, passwordOk, SESSION_COOKIE, SESSION_SECONDS } from "@/portal/auth";
+import { authConfigured, loginRateLimited, makeSession, roleFor, SESSION_COOKIE, SESSION_SECONDS } from "@/portal/auth";
 import { clientIp, json, sameOrigin } from "@/portal/http";
 import { S } from "@/portal/strings";
 
@@ -16,15 +16,15 @@ export async function POST(req: Request) {
   } catch {
     return json({ ok: false, error: S.badRequest }, 400);
   }
-  if (!passwordOk(password)) return json({ ok: false, error: S.wrongPassword }, 401);
+  const role = roleFor(password);
+  if (!role) return json({ ok: false, error: S.wrongPassword }, 401);
 
-  const jar = await cookies();
-  jar.set(SESSION_COOKIE, makeSession(), {
+  (await cookies()).set(SESSION_COOKIE, makeSession(role), {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "strict",
     path: "/",
     maxAge: SESSION_SECONDS,
   });
-  return json({ ok: true });
+  return json({ ok: true, role });
 }
