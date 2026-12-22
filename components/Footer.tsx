@@ -53,7 +53,12 @@ export default function Footer() {
 
       <div className="relative z-10 border-t border-[var(--surface)]/20">
         <div className="mx-auto max-w-6xl px-4 py-4 text-xs text-[var(--surface)]/60">
-          {"©"} {new Date().getFullYear()} {business.name}. {business.city}, {business.state}.
+          {"©"} {new Date().getFullYear()} {business.name}. {business.city}, {business.state}.{" "}
+          {/* ProyTech footer credit: a plain link, same tab, no nofollow, no
+              tracking, same size and color as this line (Dec 22, 2026). */}
+          <a href="https://www.getproytech.com/" className="hover:underline">
+            Website by ProyTech
+          </a>
         </div>
       </div>
     </footer>
